@@ -1,0 +1,32 @@
+# API Framework, ASGI server, and ORM, Migrations
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+alembic
+
+# Security and password hashing
+bcrypt
+passlib
+passlib[bcrypt]
+python-jose
+
+# Pydantic for data validation and settings management
+pydantic
+pydantic-settings
+
+# CQRS / Mediator Pattern
+mediatr
+
+# Debugging tools
+debugpy
+
+# lint
+pylint
+
+# Testing frameworks and utilities
+pytest
+pytest-cov
+pytest-dotenv
+pytest-mock
+pytest-asyncio

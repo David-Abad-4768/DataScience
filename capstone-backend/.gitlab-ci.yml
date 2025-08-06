@@ -1,0 +1,64 @@
+image: python:3.11-slim
+
+stages:
+  - lint
+  - test
+  - build
+  - run
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  VENV_PATH: "$CI_PROJECT_DIR/environment"
+
+cache:
+  paths:
+    - .cache/pip
+
+before_script:
+  - python -m venv $VENV_PATH
+  - source $VENV_PATH/bin/activate
+  - pip install --upgrade pip
+  - pip install -r requirements.txt
+  - pip install pylint pytest
+
+lint:
+  stage: lint
+  script:
+    - source $VENV_PATH/bin/activate
+    - pylint app/
+
+test:
+  stage: test
+  services:
+    - name: mysql:8.0
+      alias: mysql
+  variables:
+    MYSQL_ROOT_PASSWORD: root
+    MYSQL_DATABASE: capstone
+    DATABASE_URL: mysql+pymysql://root:root@mysql:3306/capstone
+  script:
+    - source $VENV_PATH/bin/activate
+    - alembic upgrade head
+    - pytest tests/
+
+build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker-compose -f docker-compose.yml build
+
+run:
+  stage: run
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  script:
+    - docker-compose -f docker-compose.yml up -d --build

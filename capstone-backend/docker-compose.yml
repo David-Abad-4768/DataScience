@@ -1,0 +1,56 @@
+version: "3.9"
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: capstone
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - capstone-net
+
+  chroma:
+    image: chromadb/chroma:latest
+    restart: always
+    ports:
+      - "8000:8000"
+    volumes:
+      - chroma_data:/data
+    networks:
+      - capstone-net
+
+  api:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+      chroma:
+        condition: service_started
+    environment:
+      DATABASE_URL: mysql+pymysql://root:root@mysql:3306/capstone
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/app
+    networks:
+      - capstone-net
+
+volumes:
+  mysql_data:
+  chroma_data:
+
+networks:
+  capstone-net:
+    driver: bridge
